@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mülldienst · Bin Duty</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14102B;--card:#211A45;--line:#352C66;--ink:#F7F5FF;--mute:#B1ABDA;--hd:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;--bd:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--bd);min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font:800 clamp(1.5rem,5vw,2.2rem)/1 var(--hd);margin:0;letter-spacing:-.02em}
+.lang{display:flex;background:var(--card);border-radius:99px;padding:4px;border:1px solid var(--line)}
+.lang button{border:0;background:none;color:var(--mute);font:700 .85rem var(--bd);padding:7px 14px;border-radius:99px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#FFD60A;color:#14102B}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.hero{display:grid;place-items:center;margin:26px 0 8px;text-align:center}
+.bubble{width:min(78vw,340px);aspect-ratio:1;border-radius:58% 42% 52% 48%/47% 55% 45% 53%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-shadow:0 18px 50px -12px var(--glow)}
+.bubble small{font:600 .95rem var(--bd);opacity:.8}
+.bubble .who{font:800 clamp(2.4rem,11vw,3.7rem)/1 var(--hd);letter-spacing:-.03em;margin:4px 0}
+.bubble .when{font:700 1.1rem var(--bd)}
+.bubble .eta{margin-top:10px;background:rgba(20,16,43,.85);color:#fff;border-radius:99px;padding:5px 14px;font:700 .9rem var(--bd)}
+.binTag{margin-top:14px;display:inline-flex;align-items:center;gap:8px;font:700 1rem var(--bd)}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+.bar{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:26px 0 18px;display:grid;gap:12px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{font:600 .85rem var(--bd);color:var(--mute);min-width:74px}
+.tabs button[data-v],.chip{border:2px solid var(--line);background:none;color:var(--ink);font:600 .9rem var(--bd);padding:7px 14px;border-radius:99px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.tabs button[data-v][aria-pressed=true]{background:#8B5CF6;border-color:#8B5CF6}
+.chip[aria-pressed=true]{background:var(--c,#fff);border-color:var(--c,#fff);color:var(--f,#14102B)}
+.chip:not([aria-pressed=true]){opacity:.6}
+.chip b{font-weight:700;opacity:.75;font-size:.8rem}
+select{background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:7px 10px;font:600 .9rem var(--bd)}
+.reset{margin-left:auto;background:none;border:0;color:#22D3EE;font:600 .9rem var(--bd);cursor:pointer;text-decoration:underline}
+h2{font:800 1.25rem var(--hd);margin:22px 4px 10px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:16px;border-left:8px solid var(--bc);padding:8px 12px 8px 8px}
+.row.past{opacity:.45}
+.row.today{outline:3px solid #FFD60A}
+.dt{display:flex;flex-direction:column;align-items:center;line-height:1.05;font-size:.75rem;color:var(--mute)}
+.dt b{font:800 1.5rem var(--hd);color:var(--ink)}
+.bn{display:flex;align-items:center;gap:8px;font-weight:600}
+.fl{font:800 1.05rem var(--hd);padding:8px 16px;border-radius:99px;min-width:72px;text-align:center}
+.chip.act{background:#22D3EE;border-color:#22D3EE;color:#14102B;opacity:1}.hint{margin:0;font-size:.8rem;color:var(--mute)}
+.empty,.err{background:var(--card);border-radius:16px;padding:20px;text-align:center;color:var(--mute)}
+@media(max-width:520px){.lbl{width:100%}.bn{font-size:.9rem}.row{grid-template-columns:52px 1fr auto}.fl{min-width:60px;padding:7px 12px}}
+@media(prefers-reduced-motion:no-preference){.chip,.tabs button[data-v]{transition:background .15s,opacity .15s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1 id="ttl"></h1><div class="lang" role="group" aria-label="Language"><button data-l="de">DE</button><button data-l="en">EN</button></div></header>
+<main id="app"></main>
+</div>
+<script>
+// Terminlisten (CSV). Die erste Datei wird zuerst geladen; fehlt sie (z. B. lokal geöffnet), gilt EMBEDDED.
+// Nächstes Jahr: neue Datei mit einem dieser Namen ins GitHub-Repository hochladen.
+const CSV_FILES=['reginenstr51essen.csv','reginenstr51essen_2028.csv','reginenstr51essen_2029.csv'];
+const ANCHOR=new Date(2027,0,4); // erste Abholung 2027 -> bekommt START-Wohnung, danach geht der Turnus durchgehend weiter
+const EMBEDDED=`Blaue Tonne;Graue Tonne;Gelbe Tonne
+04.01.2027;07.01.2027;14.01.2027
+01.02.2027;14.01.2027;28.01.2027
+01.03.2027;21.01.2027;12.02.2027
+30.03.2027;28.01.2027;25.02.2027
+26.04.2027;04.02.2027;11.03.2027
+24.05.2027;12.02.2027;24.03.2027
+21.06.2027;18.02.2027;08.04.2027
+19.07.2027;25.02.2027;22.04.2027
+16.08.2027;04.03.2027;07.05.2027
+13.09.2027;11.03.2027;21.05.2027
+11.10.2027;18.03.2027;03.06.2027
+08.11.2027;24.03.2027;17.06.2027
+06.12.2027;02.04.2027;01.07.2027
+;08.04.2027;15.07.2027
+;15.04.2027;29.07.2027
+;22.04.2027;12.08.2027
+;29.04.2027;26.08.2027
+;07.05.2027;09.09.2027
+;13.05.2027;23.09.2027
+;21.05.2027;07.10.2027
+;28.05.2027;21.10.2027
+;03.06.2027;05.11.2027
+;10.06.2027;18.11.2027
+;17.06.2027;02.12.2027
+;24.06.2027;16.12.2027
+;01.07.2027;30.12.2027
+;08.07.2027;
+;15.07.2027;
+;22.07.2027;
+;29.07.2027;
+;05.08.2027;
+;12.08.2027;
+;19.08.2027;
+;26.08.2027;
+;02.09.2027;
+;09.09.2027;
+;16.09.2027;
+;23.09.2027;
+;30.09.2027;
+;07.10.2027;
+;14.10.2027;
+;21.10.2027;
+;28.10.2027;
+;05.11.2027;
+;11.11.2027;
+;18.11.2027;
+;25.11.2027;
+;02.12.2027;
+;09.12.2027;
+;16.12.2027;
+;23.12.2027;
+;30.12.2027;`;
+// Reihenfolge der Wohnungen / flat order. START = Index der Wohnung für die erste Abholung (0 = EG, 1 = 1Etage, 2 = 2Etage, ...)
+const START=2;
+const FLATS=[{id:'EG',c:'#FF5A5F',f:'#14102B'},{id:'1Etage',c:'#FF9F1C',f:'#14102B'},{id:'2Etage',c:'#19D3B5',f:'#14102B'},{id:'3Etage',c:'#8B5CF6',f:'#fff'},{id:'4Etage',c:'#A3E635',f:'#14102B'},{id:'Hof',c:'#F472B6',f:'#14102B'}];
+const BINS={blau:{c:'#3A86FF',de:'Blaue Tonne',en:'Blue bin'},grau:{c:'#A7B0BE',de:'Graue Tonne',en:'Grey bin'},gelb:{c:'#FFD60A',de:'Gelbe Tonne',en:'Yellow bin'}};
+const T={
+de:{ttl:'Mülldienst',next:'Nächster Dienst',pick:'Abholung',n30:'Die nächsten 30 Dienste',nx:'Nächste 30',y:'Ganzes Jahr',flat:'Wohnung',bin:'Tonne',mon:'Monat',all:'Alle',none:'Keine Einträge für diese Filter.',reset:'Filter zurücksetzen',data:'Daten',load:'CSV laden',drop:'Zurücksetzen',hint:'Nur in diesem Browser gespeichert. Für alle Mieter: Datei auf GitHub hochladen.',bad:'Keine Termine in der Datei gefunden.',ok:'CSV geladen und mit den vorhandenen Terminen kombiniert.',today:'Heute',tmr:'Morgen',in:n=>`in ${n} Tagen`,err:'Die CSV-Datei konnte nicht geladen werden. Bitte wähle sie manuell aus:',view:'Ansicht',yr:'Jahr'},
+en:{ttl:'Bin duty',next:'Next duty',pick:'Pickup',n30:'Next 30 duties',nx:'Next 30',y:'Whole year',flat:'Flat',bin:'Bin',mon:'Month',all:'All',none:'No entries match these filters.',reset:'Reset filters',data:'Data',load:'Load CSV',drop:'Reset',hint:'Saved in this browser only. For all tenants: upload the file to GitHub.',bad:'No dates found in this file.',ok:'CSV loaded and combined with the existing dates.',today:'Today',tmr:'Tomorrow',in:n=>`in ${n} days`,err:'The CSV file could not be loaded. Please select it manually:',view:'View',yr:'Year'}};
+let lang='de';try{lang=localStorage.getItem('lang')||'de'}catch(e){}
+const S={ev:[],view:'next',year:null,flats:new Set(FLATS.map(f=>f.id)),bins:new Set(Object.keys(BINS)),month:'all',msg:'',base:[]};
+const $=s=>document.querySelector(s),t=k=>T[lang][k];
+
+function parse(texts){
+  const seen=new Set(),ev=[],K=Object.keys(BINS);
+  texts.forEach(txt=>{
+    const rows=txt.split(/\r?\n/).filter(r=>r.trim());if(!rows.length)return;
+    const keys=rows.shift().split(';').map((h,i)=>{const m=h.toLowerCase().match(/blau|grau|gelb/);return m?m[0]:K[i]});
+    rows.forEach(r=>r.split(';').forEach((c,i)=>{
+      const m=c.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);if(!m||!keys[i])return;
+      const d=new Date(+m[3],m[2]-1,+m[1]),k=+d+keys[i];
+      if(!seen.has(k)){seen.add(k);ev.push({d,bin:keys[i],o:K.indexOf(keys[i])})}
+    }));
+  });
+  ev.sort((a,b)=>a.d-b.d||a.o-b.o);
+  const a=Math.max(0,ev.findIndex(e=>e.d>=ANCHOR)),n=FLATS.length;
+  ev.forEach((e,i)=>e.flat=FLATS[(((START+i-a)%n)+n)%n]);
+  S.ev=ev;
+  S.year=(ev.find(e=>e.d>=today())||ev[ev.length-1]||{d:new Date()}).d.getFullYear();
+}
+let extra=[];try{extra=JSON.parse(localStorage.getItem('extraCsv')||'[]')}catch(e){}
+async function load(){
+  const get=f=>fetch(f).then(r=>r.ok?r.text():null).catch(()=>null);
+  const [main,...more]=await Promise.all(CSV_FILES.map(get));
+  S.base=[main||EMBEDDED,...more.filter(Boolean)];
+  parse([...S.base,...extra]);render();
+}
+function saveExtra(){try{localStorage.setItem('extraCsv',JSON.stringify(extra))}catch(_){}}
+function today(){const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+const fmt=(o)=>new Intl.DateTimeFormat(lang,o);
+const pass=e=>S.flats.has(e.flat.id)&&S.bins.has(e.bin);
+const eta=d=>{const n=Math.round((d-today())/864e5);return n<=0?t('today'):n==1?t('tmr'):t('in')(n)};
+
+function row(e){
+  const b=BINS[e.bin],td=today(),cls=e.d<td?'past':e.d-td==0?'today':'';
+  return `<li class="row ${cls}" style="--bc:${b.c}"><div class="dt"><span>${fmt({weekday:'short'}).format(e.d)}</span><b>${e.d.getDate()}</b><span>${fmt({month:'short'}).format(e.d)}</span></div><div class="bn"><i class="dot" style="background:${b.c}"></i>${b[lang]}</div><span class="fl" style="background:${e.flat.c};color:${e.flat.f}">${e.flat.id}</span></li>`;
+}
+function chips(){
+  const cnt=id=>S.ev.filter(e=>e.flat.id==id).length;
+  return `<div class="row2"><span class="lbl">${t('flat')}</span>${FLATS.map(f=>`<button class="chip" data-f="${f.id}" aria-pressed="${S.flats.has(f.id)}" style="--c:${f.c};--f:${f.f}">${f.id}<b>${cnt(f.id)}</b></button>`).join('')}</div>
+  <div class="row2"><span class="lbl">${t('bin')}</span>${Object.entries(BINS).map(([k,b])=>`<button class="chip" data-b="${k}" aria-pressed="${S.bins.has(k)}" style="--c:${b.c}"><i class="dot" style="background:${S.bins.has(k)?'#14102B':b.c}"></i>${b[lang]}</button>`).join('')}</div>`;
+}
+function dataRow(){
+  return `<div class="row2"><span class="lbl">${t('data')}</span><button class="chip act" data-u="1">${t('load')}</button>${extra.length?`<button class="chip act" data-x="1">${t('drop')}</button>`:''}<input type="file" id="file" accept=".csv,text/csv" hidden></div><p class="hint">${t(S.msg||'hint')}</p>`;
+}
+function render(){
+  document.documentElement.lang=lang;document.title=t('ttl');$('#ttl').textContent='🗑️ '+t('ttl');
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==lang));
+  const app=$('#app');
+  if(!S.ev.length){app.innerHTML='';return}
+  const td=today(),upcoming=S.ev.filter(e=>e.d>=td),nx=upcoming[0]||S.ev[S.ev.length-1],b=BINS[nx.bin];
+  let list='';
+  if(S.view=='next'){
+    const L=upcoming.slice(1).filter(pass).slice(0,30);
+    list=`<h2>${t('n30')}</h2>`+(L.length?`<ul>${L.map(row).join('')}</ul>`:`<div class="empty">${t('none')}</div>`);
+  }else{
+    const L=S.ev.filter(e=>e.d.getFullYear()==S.year&&pass(e)&&(S.month=='all'||e.d.getMonth()==S.month));
+    let cur=-1,h='';L.forEach(e=>{const m=e.d.getMonth();if(m!=cur){h+=(cur>=0?'</ul>':'')+`<h2>${fmt({month:'long',year:'numeric'}).format(e.d)}</h2><ul>`;cur=m}h+=row(e)});
+    list=L.length?h+'</ul>':`<div class="empty">${t('none')}</div>`;
+  }
+  const years=[...new Set(S.ev.map(e=>e.d.getFullYear()))];
+  const yearBar=S.view=='year'?`<div class="row2"><span class="lbl">${t('yr')}</span><select id="yr" aria-label="${t('yr')}">${years.map(y=>`<option ${y==S.year?'selected':''}>${y}</option>`).join('')}</select><span class="lbl" style="min-width:0;margin-left:8px">${t('mon')}</span><select id="mo" aria-label="${t('mon')}"><option value="all">${t('all')}</option>${[...Array(12).keys()].map(m=>`<option value="${m}" ${S.month==m?'selected':''}>${fmt({month:'long'}).format(new Date(2000,m,1))}</option>`).join('')}</select></div>`:'';
+  app.innerHTML=`<section class="hero"><div class="bubble" style="background:${nx.flat.c};color:${nx.flat.f};--glow:${nx.flat.c}88"><small>${t('next')}</small><div class="who">${nx.flat.id}</div><div class="when">${fmt({weekday:'long',day:'numeric',month:'long'}).format(nx.d)}</div><div class="eta">${eta(nx.d)}</div></div><div class="binTag"><i class="dot" style="background:${b.c}"></i>${t('pick')}: ${b[lang]}</div></section>
+  <section class="bar"><div class="row2 tabs"><span class="lbl">${t('view')}</span><button data-v="next" aria-pressed="${S.view=='next'}">${t('nx')}</button><button data-v="year" aria-pressed="${S.view=='year'}">${t('y')}</button><button class="reset" data-r="1">${t('reset')}</button></div>${yearBar}${chips()}${dataRow()}</section>${list}`;
+}
+document.addEventListener('click',e=>{
+  const x=e.target.closest('button');if(!x)return;const d=x.dataset;
+  if(d.l){lang=d.l;try{localStorage.setItem('lang',lang)}catch(_){}}
+  else if(d.v)S.view=d.v;
+  else if(d.f){S.flats.has(d.f)?S.flats.delete(d.f):S.flats.add(d.f)}
+  else if(d.b){S.bins.has(d.b)?S.bins.delete(d.b):S.bins.add(d.b)}
+  else if(d.u){$('#file').click();return}
+  else if(d.x){extra=[];saveExtra();S.msg='';parse(S.base);render();return}
+  else if(d.r){S.flats=new Set(FLATS.map(f=>f.id));S.bins=new Set(Object.keys(BINS));S.month='all'}
+  else return;
+  render();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id=='file'&&e.target.files[0])e.target.files[0].text().then(x=>{
+    if(!/\d{1,2}\.\d{1,2}\.\d{4}/.test(x)){S.msg='bad';render();return}
+    extra.push(x);saveExtra();S.msg='ok';parse([...S.base,...extra]);render();
+  });
+  if(e.target.id=='yr')S.year=+e.target.value;
+  if(e.target.id=='mo')S.month=e.target.value=='all'?'all':+e.target.value;
+  if(e.target.id=='yr'||e.target.id=='mo')render();
+});
+load();
+</script>
+</body>
+</html>
