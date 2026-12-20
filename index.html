@@ -23,7 +23,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .bubble .who{font:800 clamp(2.4rem,11vw,3.7rem)/1 var(--hd);letter-spacing:-.03em;margin:4px 0}
 .bubble .when{font:700 1.1rem var(--bd)}
 .bubble .eta{margin-top:10px;background:rgba(20,16,43,.85);color:#fff;border-radius:99px;padding:5px 14px;font:700 .9rem var(--bd)}
-.binTag{margin-top:14px;display:inline-flex;align-items:center;gap:8px;font:700 1rem var(--bd)}
+.binTag{margin-top:14px;display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px;font:700 1rem var(--bd)}
 .dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
 .bar{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin:26px 0 18px;display:grid;gap:12px}
 .row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -42,7 +42,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .row.today{outline:3px solid #FFD60A}
 .dt{display:flex;flex-direction:column;align-items:center;line-height:1.05;font-size:.75rem;color:var(--mute)}
 .dt b{font:800 1.5rem var(--hd);color:var(--ink)}
-.bn{display:flex;align-items:center;gap:8px;font-weight:600}
+.bns{display:flex;flex-direction:column;gap:3px}.bn{display:inline-flex;align-items:center;gap:8px;font-weight:600}.binTag .bn{margin-left:4px}
 .fl{font:800 1.05rem var(--hd);padding:8px 16px;border-radius:99px;min-width:72px;text-align:center}
 .chip.act{background:#22D3EE;border-color:#22D3EE;color:#14102B;opacity:1}.hint{margin:0;font-size:.8rem;color:var(--mute)}
 .empty,.err{background:var(--card);border-radius:16px;padding:20px;text-align:center;color:var(--mute)}
@@ -136,8 +136,9 @@ function parse(texts){
     }));
   });
   ev.sort((a,b)=>a.d-b.d||a.o-b.o);
-  const a=Math.max(0,ev.findIndex(e=>e.d>=ANCHOR)),n=FLATS.length;
-  ev.forEach((e,i)=>e.flat=FLATS[(((START+i-a)%n)+n)%n]);
+  // Ein Termin pro Tag: mehrere Tonnen am selben Datum gehen an dieselbe Wohnung
+  const D=[...new Set(ev.map(e=>+e.d))],a=Math.max(0,D.findIndex(x=>x>=+ANCHOR)),n=FLATS.length;
+  ev.forEach(e=>e.flat=FLATS[(((START+D.indexOf(+e.d)-a)%n)+n)%n]);
   S.ev=ev;
   S.year=(ev.find(e=>e.d>=today())||ev[ev.length-1]||{d:new Date()}).d.getFullYear();
 }
@@ -154,12 +155,14 @@ const fmt=(o)=>new Intl.DateTimeFormat(lang,o);
 const pass=e=>S.flats.has(e.flat.id)&&S.bins.has(e.bin);
 const eta=d=>{const n=Math.round((d-today())/864e5);return n<=0?t('today'):n==1?t('tmr'):t('in')(n)};
 
+function group(L){const m=[];L.forEach(e=>{const l=m[m.length-1];if(l&&+l.d==+e.d)l.bins.push(e.bin);else m.push({d:e.d,flat:e.flat,bins:[e.bin]})});return m}
+const binList=bins=>bins.map(k=>`<span class="bn"><i class="dot" style="background:${BINS[k].c}"></i>${BINS[k][lang]}</span>`).join('');
 function row(e){
-  const b=BINS[e.bin],td=today(),cls=e.d<td?'past':e.d-td==0?'today':'';
-  return `<li class="row ${cls}" style="--bc:${b.c}"><div class="dt"><span>${fmt({weekday:'short'}).format(e.d)}</span><b>${e.d.getDate()}</b><span>${fmt({month:'short'}).format(e.d)}</span></div><div class="bn"><i class="dot" style="background:${b.c}"></i>${b[lang]}</div><span class="fl" style="background:${e.flat.c};color:${e.flat.f}">${e.flat.id}</span></li>`;
+  const td=today(),cls=e.d<td?'past':e.d-td==0?'today':'';
+  return `<li class="row ${cls}" style="--bc:${BINS[e.bins[0]].c}"><div class="dt"><span>${fmt({weekday:'short'}).format(e.d)}</span><b>${e.d.getDate()}</b><span>${fmt({month:'short'}).format(e.d)}</span></div><div class="bns">${binList(e.bins)}</div><span class="fl" style="background:${e.flat.c};color:${e.flat.f}">${e.flat.id}</span></li>`;
 }
 function chips(){
-  const cnt=id=>S.ev.filter(e=>e.flat.id==id).length;
+  const cnt=id=>new Set(S.ev.filter(e=>e.flat.id==id).map(e=>+e.d)).size;
   return `<div class="row2"><span class="lbl">${t('flat')}</span>${FLATS.map(f=>`<button class="chip" data-f="${f.id}" aria-pressed="${S.flats.has(f.id)}" style="--c:${f.c};--f:${f.f}">${f.id}<b>${cnt(f.id)}</b></button>`).join('')}</div>
   <div class="row2"><span class="lbl">${t('bin')}</span>${Object.entries(BINS).map(([k,b])=>`<button class="chip" data-b="${k}" aria-pressed="${S.bins.has(k)}" style="--c:${b.c}"><i class="dot" style="background:${S.bins.has(k)?'#14102B':b.c}"></i>${b[lang]}</button>`).join('')}</div>`;
 }
@@ -171,19 +174,19 @@ function render(){
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==lang));
   const app=$('#app');
   if(!S.ev.length){app.innerHTML='';return}
-  const td=today(),upcoming=S.ev.filter(e=>e.d>=td),nx=upcoming[0]||S.ev[S.ev.length-1],b=BINS[nx.bin];
+  const td=today(),days=group(S.ev),nx=days.find(x=>x.d>=td)||days[days.length-1];
   let list='';
   if(S.view=='next'){
-    const L=upcoming.slice(1).filter(pass).slice(0,30);
+    const L=group(S.ev.filter(e=>e.d>nx.d&&pass(e))).slice(0,30);
     list=`<h2>${t('n30')}</h2>`+(L.length?`<ul>${L.map(row).join('')}</ul>`:`<div class="empty">${t('none')}</div>`);
   }else{
-    const L=S.ev.filter(e=>e.d.getFullYear()==S.year&&pass(e)&&(S.month=='all'||e.d.getMonth()==S.month));
+    const L=group(S.ev.filter(e=>e.d.getFullYear()==S.year&&pass(e)&&(S.month=='all'||e.d.getMonth()==S.month)));
     let cur=-1,h='';L.forEach(e=>{const m=e.d.getMonth();if(m!=cur){h+=(cur>=0?'</ul>':'')+`<h2>${fmt({month:'long',year:'numeric'}).format(e.d)}</h2><ul>`;cur=m}h+=row(e)});
     list=L.length?h+'</ul>':`<div class="empty">${t('none')}</div>`;
   }
   const years=[...new Set(S.ev.map(e=>e.d.getFullYear()))];
   const yearBar=S.view=='year'?`<div class="row2"><span class="lbl">${t('yr')}</span><select id="yr" aria-label="${t('yr')}">${years.map(y=>`<option ${y==S.year?'selected':''}>${y}</option>`).join('')}</select><span class="lbl" style="min-width:0;margin-left:8px">${t('mon')}</span><select id="mo" aria-label="${t('mon')}"><option value="all">${t('all')}</option>${[...Array(12).keys()].map(m=>`<option value="${m}" ${S.month==m?'selected':''}>${fmt({month:'long'}).format(new Date(2000,m,1))}</option>`).join('')}</select></div>`:'';
-  app.innerHTML=`<section class="hero"><div class="bubble" style="background:${nx.flat.c};color:${nx.flat.f};--glow:${nx.flat.c}88"><small>${t('next')}</small><div class="who">${nx.flat.id}</div><div class="when">${fmt({weekday:'long',day:'numeric',month:'long'}).format(nx.d)}</div><div class="eta">${eta(nx.d)}</div></div><div class="binTag"><i class="dot" style="background:${b.c}"></i>${t('pick')}: ${b[lang]}</div></section>
+  app.innerHTML=`<section class="hero"><div class="bubble" style="background:${nx.flat.c};color:${nx.flat.f};--glow:${nx.flat.c}88"><small>${t('next')}</small><div class="who">${nx.flat.id}</div><div class="when">${fmt({weekday:'long',day:'numeric',month:'long'}).format(nx.d)}</div><div class="eta">${eta(nx.d)}</div></div><div class="binTag">${t('pick')}: ${binList(nx.bins)}</div></section>
   <section class="bar"><div class="row2 tabs"><span class="lbl">${t('view')}</span><button data-v="next" aria-pressed="${S.view=='next'}">${t('nx')}</button><button data-v="year" aria-pressed="${S.view=='year'}">${t('y')}</button><button class="reset" data-r="1">${t('reset')}</button></div>${yearBar}${chips()}${dataRow()}</section>${list}`;
 }
 document.addEventListener('click',e=>{
